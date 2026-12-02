@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { avaliarTarefa, listarTarefas, ranking } from "../api/tarefas";
+import { avaliarTarefa, excluirTarefa, listarTarefas, ranking } from "../api/tarefas";
 import { TaskCard } from "../components/TaskCard";
 import { EvaluateModal } from "../components/EvaluateModal";
 import { RankingPanel } from "../components/RankingPanel";
@@ -20,6 +20,7 @@ export function Dashboard() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [rankingEntries, setRankingEntries] = useState<RankingEntry[]>([]);
   const [tarefaSelecionada, setTarefaSelecionada] = useState<Task | null>(null);
+  const [membroSelecionadoId, setMembroSelecionadoId] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [criandoTarefa, setCriandoTarefa] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -55,6 +56,19 @@ export function Dashboard() {
     await avaliarTarefa(tarefaSelecionada.id, avaliacao);
     setTarefaSelecionada(null);
     await carregar();
+  }
+
+  async function confirmarExclusao(task: Task) {
+    if (!window.confirm(`Deseja excluir a tarefa "${task.titulo}"?`)) return;
+
+    try {
+      await excluirTarefa(task.id);
+      setAviso(`Tarefa "${task.titulo}" excluída.`);
+      setTimeout(() => setAviso(null), 8000);
+      await carregar();
+    } catch {
+      setErro("Não foi possível excluir a tarefa.");
+    }
   }
 
   async function aoCriarTarefa(task: Task) {
@@ -187,18 +201,53 @@ export function Dashboard() {
         )}
 
         <div>
-          <h3>Tarefas por membro da família</h3>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}>
+            <h3 style={{ margin: 0 }}>Tarefas por membro da família</h3>
+            <select
+              value={membroSelecionadoId}
+              onChange={(event) => setMembroSelecionadoId(event.target.value)}
+              style={{ minWidth: 220, padding: "8px 12px", borderRadius: 6 }}
+            >
+              <option value="">Todos os membros</option>
+              {tarefasPorMembro.map((grupo) => (
+                <option key={grupo.membro.id} value={grupo.membro.id}>{grupo.membro.nome}</option>
+              ))}
+            </select>
+          </div>
+
           {carregando && <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Carregando...</p>}
-          {tarefasPorMembro.map((grupo) => (
-            <div key={grupo.membro.id} style={{ marginBottom: 24 }}>
-              <h4 style={{ fontSize: 18, margin: "8px 0" }}>{grupo.membro.nome}</h4>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {grupo.tarefas.map((task) => (
-                  <TaskCard key={task.id} task={task} onAvaliar={setTarefaSelecionada} />
-                ))}
+
+          {tarefasPorMembro
+            .filter((grupo) => !membroSelecionadoId || grupo.membro.id === membroSelecionadoId)
+            .map((grupo) => (
+              <div key={grupo.membro.id} style={{ marginBottom: 24 }}>
+                <h4 style={{ fontSize: 18, margin: "8px 0" }}>{grupo.membro.nome}</h4>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {grupo.tarefas.map((task) => (
+                    <div
+                      key={task.id}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "minmax(0, 1fr) auto",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
+                      <TaskCard task={task} onAvaliar={setTarefaSelecionada} />
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => confirmarExclusao(task)}
+                        style={{ color: "var(--text-danger)" }}
+                      >
+                        Excluir
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+
           {!carregando && !erro && tarefasPorMembro.length === 0 && (
             <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Nenhuma tarefa atribuída ainda.</p>
           )}
