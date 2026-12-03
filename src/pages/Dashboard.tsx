@@ -119,7 +119,7 @@ export function Dashboard() {
             </p>
           </div>
           <button className="btn-primary" onClick={() => setCriandoTarefa(true)}>
-            + Nova tarefa
+            + Atribuir tarefa
           </button>
         </div>
 

@@ -81,7 +81,7 @@ export function NewTaskModal({ templateIdInicial, assignedToIdInicial, onCriada,
       });
       onCriada(task);
     } catch (err: any) {
-      setErro(err?.response?.data?.mensagem ?? "Não foi possível criar a tarefa. Tente novamente.");
+      setErro(err?.response?.data?.mensagem ?? "Não foi possível atribuir a tarefa. Tente novamente.");
     } finally {
       setEnviando(false);
     }
@@ -90,7 +90,7 @@ export function NewTaskModal({ templateIdInicial, assignedToIdInicial, onCriada,
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>
       <div style={{ background: "var(--surface-1)", borderRadius: 16, padding: 20, width: 400, maxHeight: "90vh", overflowY: "auto" }}>
-        <h3 style={{ fontSize: 16, marginBottom: 16 }}>Nova tarefa</h3>
+        <h3 style={{ fontSize: 16, marginBottom: 16 }}>Atribuir tarefa</h3>
 
         {carregando && <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Carregando...</p>}
 
@@ -140,7 +140,7 @@ export function NewTaskModal({ templateIdInicial, assignedToIdInicial, onCriada,
             <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
               <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={onCancelar}>Cancelar</button>
               <button type="submit" className="btn-primary" style={{ flex: 1, justifyContent: "center" }} disabled={enviando}>
-                {enviando ? "Criando..." : "Criar tarefa"}
+                {enviando ? "Atribuindo..." : "Atribuir tarefa"}
               </button>
             </div>
           </form>
