@@ -4,6 +4,15 @@ Todas as mudanças relevantes deste projeto serão registradas neste arquivo.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.1.2] - 2026-12-04
+
+### Alterado
+- Listagem de tarefas do dia agora usa `inicio` e `fim` no fuso local do navegador.
+- Atualizada a assinatura de `listarTarefas` para suportar período local e filtros existentes.
+
+### Corrigido
+- Evitado o cálculo incorreto de “hoje” baseado em UTC no Dashboard.
+
 ## [0.1.1] - 2026-12-03
 
 ### Alterado

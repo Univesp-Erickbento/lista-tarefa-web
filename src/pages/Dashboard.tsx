@@ -6,6 +6,7 @@ import { RankingPanel } from "../components/RankingPanel";
 import { NavHeader } from "../components/NavHeader";
 import { NewTaskModal } from "../components/NewTaskModal";
 import type { Avaliacao, RankingEntry, Task, User } from "../types";
+import { periodoDoDiaLocal } from "../utils/data";
 
 function usuarioLogado(): User | null {
   try {
@@ -35,9 +36,9 @@ export function Dashboard() {
     setCarregando(true);
     setErro(null);
     try {
-      const hoje = new Date().toISOString().slice(0, 10);
+      const periodoHoje = periodoDoDiaLocal();
       const [tarefasDoDia, todasAsTarefas, rankingDaSemana] = await Promise.all([
-        listarTarefas({ data: hoje }),
+        listarTarefas({ inicio: periodoHoje.inicio, fim: periodoHoje.fim }),
         listarTarefas(),
         ranking("semana"),
       ]);
