@@ -4,6 +4,17 @@ Todas as mudanças relevantes deste projeto serão registradas neste arquivo.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.1.3] - 2026-12-07
+
+### Adicionado
+- Opção para vincular uma família existente pelo código no card "Novo ramo da família".
+- Alternância entre criar um novo ramo e vincular uma família já existente.
+- Estados de carregamento e mensagens de erro amigáveis durante a vinculação.
+- Atualização automática da lista "Famílias e ramos" após concluir a vinculação.
+
+### Alterado
+- O formulário de novo ramo agora mantém os campos existentes ao escolher a criação de um ramo.
+
 ## [0.1.2] - 2026-12-04
 
 ### Alterado
