@@ -132,11 +132,11 @@ export async function criarRamoFamilia(payload: { nome: string; endereco?: strin
 
 export async function vincularFamiliaExistente(
   familiaPrincipalId: string,
-  codigoConvite: string
+  codigoRamo: string
 ): Promise<Family> {
-  const { data } = await api.post("/families/vincular", {
-    familiaPrincipalId,
-    codigoConvite,
-  });
-  return data.familia ?? data.ramo ?? data;
+  const { data } = await api.post(
+    `/families/${familiaPrincipalId}/vincular-ramo`,
+    { codigoRamo }
+  );
+  return data;
 }
