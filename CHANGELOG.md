@@ -4,6 +4,18 @@ Todas as mudanças relevantes deste projeto serão registradas neste arquivo.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.1.4] - 2026-12-07
+
+### Adicionado
+- Botão para editar nome e endereço de famílias e ramos.
+- Integração com a busca de uma família pelo identificador.
+- Integração com a vinculação de uma família existente como ramo.
+
+### Alterado
+- A listagem de famílias e ramos passou a usar `GET /families/all`.
+- O formulário de edição envia alterações pelo endpoint `PATCH /families/{familyId}`.
+- A vinculação atualiza a lista imediatamente com a família principal e seus ramos.
+
 ## [0.1.3] - 2026-12-07
 
 ### Adicionado

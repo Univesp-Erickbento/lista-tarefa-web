@@ -121,7 +121,20 @@ export async function cadastrar(
 }
 
 export async function listarFamilias(): Promise<Family[]> {
-  const { data } = await api.get("/families");
+  const { data } = await api.get("/families/all");
+  return data;
+}
+
+export async function buscarFamilia(familyId: string): Promise<Family> {
+  const { data } = await api.get(`/families/${familyId}`);
+  return data;
+}
+
+export async function editarFamilia(
+  familyId: string,
+  payload: { nome: string; endereco?: string }
+): Promise<Family> {
+  const { data } = await api.patch(`/families/${familyId}`, payload);
   return data;
 }
 
@@ -133,7 +146,7 @@ export async function criarRamoFamilia(payload: { nome: string; endereco?: strin
 export async function vincularFamiliaExistente(
   familiaPrincipalId: string,
   codigoRamo: string
-): Promise<Family> {
+): Promise<{ familiaPrincipal: Family; ramos: Family[] }> {
   const { data } = await api.post(
     `/families/${familiaPrincipalId}/vincular-ramo`,
     { codigoRamo }

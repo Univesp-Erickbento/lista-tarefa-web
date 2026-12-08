@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { criarRamoFamilia, listarFamilia, listarFamilias, vincularFamiliaExistente } from "../api/tarefas";
+import { criarRamoFamilia, editarFamilia, listarFamilia, listarFamilias, vincularFamiliaExistente } from "../api/tarefas";
 import { NavHeader } from "../components/NavHeader";
 import { NewTaskModal } from "../components/NewTaskModal";
 import type { Family as FamilyType, User } from "../types";
@@ -18,6 +18,9 @@ export function Family() {
   const [enderecoRamo, setEnderecoRamo] = useState("");
   const [codigoFamilia, setCodigoFamilia] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [familiaEditando, setFamiliaEditando] = useState<FamilyType | null>(null);
+  const [nomeEditando, setNomeEditando] = useState("");
+  const [enderecoEditando, setEnderecoEditando] = useState("");
 
   useEffect(() => {
     Promise.all([listarFamilia(), listarFamilias()])
@@ -65,15 +68,46 @@ export function Family() {
     setErro(null);
     setSalvando(true);
     try {
-      await vincularFamiliaExistente(familiaPrincipal.id, codigo);
-      const familiasAtualizadas = await listarFamilias();
-      setFamilias(familiasAtualizadas);
+      const estrutura = await vincularFamiliaExistente(familiaPrincipal.id, codigo);
+      setFamilias([estrutura.familiaPrincipal, ...estrutura.ramos]);
       setCodigoFamilia("");
       setNovoRamoAberto(false);
       setModoNovoRamo("criar");
       setAviso(`Família vinculada com sucesso pelo código ${codigo}.`);
     } catch (err: any) {
       setErro(mensagemErroAPI(err, "Não foi possível vincular esta família. Verifique o código e tente novamente."));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  function abrirEdicao(familia: FamilyType) {
+    setFamiliaEditando(familia);
+    setNomeEditando(familia.nome);
+    setEnderecoEditando(familia.endereco ?? "");
+    setErro(null);
+  }
+
+  function cancelarEdicao() {
+    setFamiliaEditando(null);
+    setNomeEditando("");
+    setEnderecoEditando("");
+  }
+
+  async function confirmarEdicao() {
+    if (!familiaEditando || !nomeEditando.trim() || salvando) return;
+    setErro(null);
+    setSalvando(true);
+    try {
+      const atualizada = await editarFamilia(familiaEditando.id, {
+        nome: nomeEditando.trim(),
+        endereco: enderecoEditando.trim(),
+      });
+      setFamilias((atuais) => atuais.map((familia) => familia.id === atualizada.id ? atualizada : familia));
+      cancelarEdicao();
+      setAviso(`Família ou ramo "${atualizada.nome}" atualizado com sucesso.`);
+    } catch (err: any) {
+      setErro(mensagemErroAPI(err, "Não foi possível atualizar a família ou o ramo."));
     } finally {
       setSalvando(false);
     }
@@ -177,9 +211,19 @@ export function Family() {
                       {familia.endereco ? ` · ${familia.endereco}` : ""}
                     </p>
                   </div>
-                  <span className="badge" style={{ background: "var(--bg-accent)", color: "var(--text-accent)" }}>
-                    {familia.codigoConvite}
-                  </span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span className="badge" style={{ background: "var(--bg-accent)", color: "var(--text-accent)" }}>
+                      {familia.codigoConvite}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ fontSize: 12, padding: "5px 12px" }}
+                      onClick={() => abrirEdicao(familia)}
+                    >
+                      Editar
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -249,6 +293,33 @@ export function Family() {
                 </div>
               </>
             )}
+          </div>
+        )}
+
+        {familiaEditando && (
+          <div className="card" style={{ marginBottom: 16 }}>
+            <h3 style={{ marginTop: 0 }}>Editar família ou ramo</h3>
+            <div className="field">
+              <label>Nome</label>
+              <input
+                value={nomeEditando}
+                onChange={(event) => setNomeEditando(event.target.value)}
+                placeholder="Nome da família ou ramo"
+              />
+            </div>
+            <div className="field">
+              <label>Endereço (opcional)</label>
+              <input
+                value={enderecoEditando}
+                onChange={(event) => setEnderecoEditando(event.target.value)}
+              />
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="btn-secondary" onClick={cancelarEdicao} disabled={salvando}>Cancelar</button>
+              <button className="btn-primary" onClick={confirmarEdicao} disabled={salvando || !nomeEditando.trim()}>
+                {salvando ? "Salvando..." : "Salvar alterações"}
+              </button>
+            </div>
           </div>
         )}
       </div>
