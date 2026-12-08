@@ -4,6 +4,11 @@ Todas as mudanças relevantes deste projeto serão registradas neste arquivo.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.1.6] - 2026-12-08
+### Adicionado
+- Opção para vincular família existente por código na tela de Família.
+- Edição de rótulo e dados de ramos familiares (`rotuloRamo`).
+
 ## [0.1.5] - 2026-12-08
 
 ### Adicionado

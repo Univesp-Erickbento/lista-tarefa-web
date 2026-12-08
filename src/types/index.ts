@@ -24,6 +24,7 @@ export interface Family {
   tipo: "PRINCIPAL" | "RAMO";
   parentFamilyId?: string;
   createdAt: string;
+  rotuloRamo?: string;
 }
 
 export type TaskStatus = "PENDENTE" | "EM_ANDAMENTO" | "CONCLUIDA" | "ATRASADA";

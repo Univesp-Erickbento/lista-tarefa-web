@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { criarRamoFamilia, editarFamilia, excluirFamilia, listarFamilia, listarFamilias, vincularFamiliaExistente } from "../api/tarefas";
+import { buscarFamiliaPorCodigo, criarRamoFamilia, editarFamilia, excluirFamilia, listarFamilia, listarFamilias, vincularFamiliaExistente } from "../api/tarefas";
 import { NavHeader } from "../components/NavHeader";
 import { NewTaskModal } from "../components/NewTaskModal";
 import type { Family as FamilyType, User } from "../types";
@@ -23,6 +23,9 @@ export function Family() {
   const [enderecoEditando, setEnderecoEditando] = useState("");
   const [excluindoId, setExcluindoId] = useState<string | null>(null);
   const [salvandoRamo, setSalvandoRamo] = useState(false);
+  const [familiaEncontrada, setFamiliaEncontrada] = useState<FamilyType | null>(null);
+  const [rotuloRamo, setRotuloRamo] = useState("");
+  const [rotuloEditando, setRotuloEditando] = useState("");
 
   useEffect(() => {
     Promise.all([listarFamilia(), listarFamilias()])
@@ -67,12 +70,19 @@ export function Family() {
       return;
     }
 
+    if (!familiaEncontrada || familiaEncontrada.codigoConvite.toUpperCase() !== codigo) {
+      setErro("Busque e confirme a família pelo código antes de vincular.");
+      return;
+    }
+
     setErro(null);
     setSalvando(true);
     try {
-      const estrutura = await vincularFamiliaExistente(familiaPrincipal.id, codigo);
+      const estrutura = await vincularFamiliaExistente(familiaPrincipal.id, codigo, rotuloRamo.trim() || undefined);
       setFamilias([estrutura.familiaPrincipal, ...estrutura.ramos]);
       setCodigoFamilia("");
+      setFamiliaEncontrada(null);
+      setRotuloRamo("");
       setNovoRamoAberto(false);
       setModoNovoRamo("criar");
       setAviso(`Família vinculada com sucesso pelo código ${codigo}.`);
@@ -83,10 +93,27 @@ export function Family() {
     }
   }
 
+  async function buscarFamilia() {
+    const codigo = codigoFamilia.trim().toUpperCase();
+    if (!codigo || salvando) return;
+    setErro(null);
+    setSalvando(true);
+    try {
+      const familia = await buscarFamiliaPorCodigo(codigo);
+      setFamiliaEncontrada(familia);
+    } catch (err: any) {
+      setFamiliaEncontrada(null);
+      setErro(mensagemErroAPI(err, "Família não encontrada pelo código informado."));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   function abrirEdicao(familia: FamilyType) {
     setFamiliaEditando(familia);
     setNomeEditando(familia.nome);
     setEnderecoEditando(familia.endereco ?? "");
+    setRotuloEditando(familia.rotuloRamo ?? "");
     setErro(null);
   }
 
@@ -94,6 +121,7 @@ export function Family() {
     setFamiliaEditando(null);
     setNomeEditando("");
     setEnderecoEditando("");
+    setRotuloEditando("");
   }
 
   async function confirmarEdicao() {
@@ -104,6 +132,7 @@ export function Family() {
       const atualizada = await editarFamilia(familiaEditando.id, {
         nome: nomeEditando.trim(),
         endereco: enderecoEditando.trim(),
+        rotuloRamo: rotuloEditando.trim(),
       });
       setFamilias((atuais) => atuais.map((familia) => familia.id === atualizada.id ? atualizada : familia));
       cancelarEdicao();
@@ -235,6 +264,7 @@ export function Family() {
                     <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--text-secondary)" }}>
                       {familia.tipo === "PRINCIPAL" ? "Família principal" : "Ramo"}
                       {familia.endereco ? ` · ${familia.endereco}` : ""}
+                      {familia.rotuloRamo ? ` · ${familia.rotuloRamo}` : ""}
                     </p>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -315,16 +345,56 @@ export function Family() {
               <>
                 <div className="field">
                   <label>Código da família</label>
-                  <input
-                    value={codigoFamilia}
-                    onChange={(event) => setCodigoFamilia(event.target.value.toUpperCase())}
-                    placeholder="Ex.: FAM-8634C1A9"
-                    autoComplete="off"
-                  />
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input
+                      value={codigoFamilia}
+                      onChange={(event) => {
+                        setCodigoFamilia(event.target.value.toUpperCase());
+                        setFamiliaEncontrada(null);
+                      }}
+                      placeholder="Ex.: FAM-8634C1A9"
+                      autoComplete="off"
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={buscarFamilia}
+                      disabled={salvando || !codigoFamilia.trim()}
+                    >
+                      {salvando ? "Buscando..." : "Buscar"}
+                    </button>
+                  </div>
                 </div>
+
+                {familiaEncontrada && (
+                  <div className="card" style={{ marginBottom: 12, background: "var(--bg-accent)" }}>
+                    <strong style={{ fontSize: 14 }}>{familiaEncontrada.nome}</strong>
+                    <p style={{ margin: "4px 0", fontSize: 12, color: "var(--text-secondary)" }}>
+                      {familiaEncontrada.codigoConvite}
+                      {familiaEncontrada.endereco ? ` · ${familiaEncontrada.endereco}` : ""}
+                    </p>
+                  </div>
+                )}
+
+                {familiaEncontrada && (
+                  <div className="field">
+                    <label>Rótulo do ramo (opcional)</label>
+                    <input
+                      value={rotuloRamo}
+                      onChange={(event) => setRotuloRamo(event.target.value)}
+                      placeholder="Ex.: Vizinho, escola, colega de trabalho"
+                      maxLength={50}
+                    />
+                  </div>
+                )}
+
                 <div style={{ display: "flex", gap: 8 }}>
                   <button className="btn-secondary" onClick={cancelarNovoRamo} disabled={salvando}>Cancelar</button>
-                  <button className="btn-primary" onClick={vincularFamilia} disabled={salvando || !codigoFamilia.trim()}>
+                  <button
+                    className="btn-primary"
+                    onClick={vincularFamilia}
+                    disabled={salvando || !familiaEncontrada}
+                  >
                     {salvando ? "Vinculando..." : "Vincular família"}
                   </button>
                 </div>
@@ -349,6 +419,15 @@ export function Family() {
               <input
                 value={enderecoEditando}
                 onChange={(event) => setEnderecoEditando(event.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label>Rótulo (opcional)</label>
+              <input
+                value={rotuloEditando}
+                onChange={(event) => setRotuloEditando(event.target.value)}
+                placeholder="Rótulo do ramo"
+                maxLength={50}
               />
             </div>
             <div style={{ display: "flex", gap: 8 }}>
