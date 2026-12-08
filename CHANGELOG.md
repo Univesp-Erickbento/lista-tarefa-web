@@ -4,6 +4,18 @@ Todas as mudanças relevantes deste projeto serão registradas neste arquivo.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.1.5] - 2026-12-08
+
+### Adicionado
+- Botão para excluir ramos vinculados à família principal.
+- Confirmação antes da exclusão de um ramo.
+- Estado de carregamento durante a exclusão.
+- Feedback de sucesso ou erro após tentar excluir um ramo.
+
+### Alterado
+- A integração de exclusão usa `DELETE /families/{familyId}`.
+- A listagem remove imediatamente o ramo excluído da tela.
+
 ## [0.1.4] - 2026-12-07
 
 ### Adicionado

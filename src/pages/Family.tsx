@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { criarRamoFamilia, editarFamilia, listarFamilia, listarFamilias, vincularFamiliaExistente } from "../api/tarefas";
+import { criarRamoFamilia, editarFamilia, excluirFamilia, listarFamilia, listarFamilias, vincularFamiliaExistente } from "../api/tarefas";
 import { NavHeader } from "../components/NavHeader";
 import { NewTaskModal } from "../components/NewTaskModal";
 import type { Family as FamilyType, User } from "../types";
@@ -21,6 +21,8 @@ export function Family() {
   const [familiaEditando, setFamiliaEditando] = useState<FamilyType | null>(null);
   const [nomeEditando, setNomeEditando] = useState("");
   const [enderecoEditando, setEnderecoEditando] = useState("");
+  const [excluindoId, setExcluindoId] = useState<string | null>(null);
+  const [salvandoRamo, setSalvandoRamo] = useState(false);
 
   useEffect(() => {
     Promise.all([listarFamilia(), listarFamilias()])
@@ -120,6 +122,30 @@ export function Family() {
     setEnderecoRamo("");
     setCodigoFamilia("");
     setErro(null);
+  }
+
+  async function excluirRamo(familiaId: string) {
+    if (excluindoId === familiaId || salvandoRamo) return;
+    setErro(null);
+    setSalvandoRamo(true);
+    setExcluindoId(familiaId);
+    try {
+      await excluirFamilia(familiaId);
+      setFamilias((atuais) => atuais.filter((familia) => familia.id !== familiaId));
+      setAviso("Ramo excluído com sucesso.");
+    } catch (err: any) {
+      setErro(mensagemErroAPI(err, "Não foi possível excluir o ramo."));
+    } finally {
+      setSalvandoRamo(false);
+      setExcluindoId(null);
+    }
+  }
+
+  async function confirmarExclusaoRamo(familia: FamilyType) {
+    if (familia.tipo !== "RAMO") return;
+    if (!window.confirm(`Deseja excluir o ramo "${familia.nome}"?`)) return;
+
+    excluirRamo(familia.id);
   }
 
   return (
@@ -223,6 +249,17 @@ export function Family() {
                     >
                       Editar
                     </button>
+                    {familia.tipo === "RAMO" && (
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        style={{ fontSize: 12, padding: "5px 12px" }}
+                        onClick={() => confirmarExclusaoRamo(familia)}
+                        disabled={salvandoRamo || excluindoId === familia.id}
+                      >
+                        {salvandoRamo && excluindoId === familia.id ? "Excluindo..." : "Excluir"}
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

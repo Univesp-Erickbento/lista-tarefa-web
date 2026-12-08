@@ -153,3 +153,7 @@ export async function vincularFamiliaExistente(
   );
   return data;
 }
+
+export async function excluirFamilia(familyId: string): Promise<void> {
+  await api.delete(`/families/${familyId}`);
+}
