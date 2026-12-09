@@ -84,14 +84,22 @@ export function Dashboard() {
   }
 
   const usuarioAtual = usuarioLogado();
+
+  // Filtra somente as tarefas atribuídas ao usuário logado
+  const minhasTarefasHoje = usuarioAtual
+    ? tasks.filter((task) => task.assignedTo.id === usuarioAtual.id)
+    : [];
+
   const minhasTarefas = usuarioAtual
     ? tarefasAtribuidas.filter((task) => task.assignedTo.id === usuarioAtual.id)
     : [];
 
-  const concluidas = tasks.filter((t) => t.status === "CONCLUIDA").length;
-  const atrasadas = tasks.filter((t) => t.status === "ATRASADA").length;
-  const aguardandoAvaliacao = tasks.filter((t) => t.status === "CONCLUIDA" && !t.avaliacao).length;
-  const pontosHoje = tasks.reduce((soma, t) => soma + (t.pontosGanhos ?? 0), 0);
+  const concluidas = minhasTarefasHoje.filter((t) => t.status === "CONCLUIDA").length;
+  const atrasadas = minhasTarefasHoje.filter((t) => t.status === "ATRASADA").length;
+  const aguardandoAvaliacao = tarefasAtribuidas.filter(
+    (t) => t.status === "CONCLUIDA" && !t.avaliacao
+  ).length;
+  const pontosHoje = minhasTarefasHoje.reduce((soma, t) => soma + (t.pontosGanhos ?? 0), 0);
 
   const tarefasPorMembro = Array.from(
     tarefasAtribuidas.reduce((grupos, task) => {
@@ -143,33 +151,35 @@ export function Dashboard() {
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 24 }}>
           <div className="card">
-            <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Tarefas hoje</p>
-            <p style={{ fontSize: 24, fontWeight: 500 }}>{tasks.length}</p>
+            <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Minhas tarefas</p>
+            <p style={{ fontSize: 24, fontWeight: 500 }}>{minhasTarefas.length}</p>
           </div>
           <div className="card">
             <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Aguardando avaliação</p>
             <p style={{ fontSize: 24, fontWeight: 500, color: "var(--text-warning)" }}>{aguardandoAvaliacao}</p>
           </div>
           <div className="card">
-            <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Atrasadas</p>
+            <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Minhas atrasadas</p>
             <p style={{ fontSize: 24, fontWeight: 500, color: "var(--text-danger)" }}>{atrasadas}</p>
           </div>
           <div className="card">
-            <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Pontos hoje</p>
+            <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Meus pontos hoje</p>
             <p style={{ fontSize: 24, fontWeight: 500, color: "var(--text-accent)" }}>{pontosHoje}</p>
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16, marginBottom: 24 }}>
           <div>
-            <h3>Tarefas de hoje</h3>
+            <h3>Minhas tarefas atribuídas</h3>
             {carregando && <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Carregando...</p>}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {tasks.map((task) => (
+              {minhasTarefas.map((task) => (
                 <TaskCard key={task.id} task={task} onAvaliar={setTarefaSelecionada} />
               ))}
-              {!carregando && !erro && tasks.length === 0 && (
-                <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Nenhuma tarefa para hoje ainda.</p>
+              {!carregando && !erro && minhasTarefas.length === 0 && (
+                <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                  Nenhuma tarefa atribuída a você no momento.
+                </p>
               )}
             </div>
           </div>
@@ -177,82 +187,67 @@ export function Dashboard() {
           <div>
             {concluidas > 0 && (
               <p style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 16 }}>
-                {concluidas} concluída(s) hoje
+                {concluidas} concluída(s) por você hoje
               </p>
             )}
             <RankingPanel entradas={rankingEntries} />
           </div>
         </div>
 
-        {usuarioAtual && (
-          <div className="card" style={{ marginBottom: 16 }}>
-            <h3 style={{ margin: "0 0 12px" }}>Minhas tarefas</h3>
-            {minhasTarefas.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
-                Nenhuma tarefa atribuída a {usuarioAtual.nome} ainda.
-              </p>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {minhasTarefas.map((task) => (
-                  <TaskCard key={task.id} task={task} onAvaliar={setTarefaSelecionada} />
+        {usuarioAtual?.podeGerenciarTarefas && (
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}>
+              <h3 style={{ margin: 0 }}>Gerenciar tarefas atribuídas por membro</h3>
+              <select
+                value={membroSelecionadoId}
+                onChange={(event) => setMembroSelecionadoId(event.target.value)}
+                style={{ minWidth: 220, padding: "8px 12px", borderRadius: 6 }}
+              >
+                <option value="">Todos os membros</option>
+                {tarefasPorMembro.map((grupo) => (
+                  <option key={grupo.membro.id} value={grupo.membro.id}>{grupo.membro.nome}</option>
                 ))}
-              </div>
+              </select>
+            </div>
+
+            {carregando && <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Carregando...</p>}
+
+            {tarefasPorMembro
+              .filter((grupo) => !membroSelecionadoId || grupo.membro.id === membroSelecionadoId)
+              .map((grupo) => (
+                <div key={grupo.membro.id} style={{ marginBottom: 24 }}>
+                  <h4 style={{ fontSize: 18, margin: "8px 0" }}>{grupo.membro.nome}</h4>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {grupo.tarefas.map((task) => (
+                      <div
+                        key={task.id}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "minmax(0, 1fr) auto",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <TaskCard task={task} onAvaliar={setTarefaSelecionada} />
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => confirmarExclusao(task)}
+                          style={{ color: "var(--text-danger)" }}
+                        >
+                          Excluir
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+            {!carregando && !erro && tarefasPorMembro.length === 0 && (
+              <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Nenhuma tarefa atribuída ainda.</p>
             )}
           </div>
         )}
-
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}>
-            <h3 style={{ margin: 0 }}>Tarefas por membro da família</h3>
-            <select
-              value={membroSelecionadoId}
-              onChange={(event) => setMembroSelecionadoId(event.target.value)}
-              style={{ minWidth: 220, padding: "8px 12px", borderRadius: 6 }}
-            >
-              <option value="">Todos os membros</option>
-              {tarefasPorMembro.map((grupo) => (
-                <option key={grupo.membro.id} value={grupo.membro.id}>{grupo.membro.nome}</option>
-              ))}
-            </select>
-          </div>
-
-          {carregando && <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Carregando...</p>}
-
-          {tarefasPorMembro
-            .filter((grupo) => !membroSelecionadoId || grupo.membro.id === membroSelecionadoId)
-            .map((grupo) => (
-              <div key={grupo.membro.id} style={{ marginBottom: 24 }}>
-                <h4 style={{ fontSize: 18, margin: "8px 0" }}>{grupo.membro.nome}</h4>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {grupo.tarefas.map((task) => (
-                    <div
-                      key={task.id}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "minmax(0, 1fr) auto",
-                        alignItems: "center",
-                        gap: 8,
-                      }}
-                    >
-                      <TaskCard task={task} onAvaliar={setTarefaSelecionada} />
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() => confirmarExclusao(task)}
-                        style={{ color: "var(--text-danger)" }}
-                      >
-                        Excluir
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-          {!carregando && !erro && tarefasPorMembro.length === 0 && (
-            <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Nenhuma tarefa atribuída ainda.</p>
-          )}
-        </div>
       </div>
 
       {tarefaSelecionada && (

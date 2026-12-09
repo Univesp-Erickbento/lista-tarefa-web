@@ -95,6 +95,7 @@ export async function listarFamilia(): Promise<User[]> {
 export async function adicionarMembroFamilia(payload: {
   nome: string;
   email?: string;
+  senha?: string;
   grauParentescoId: number;
   podeGerenciarTarefas: boolean;
 }): Promise<User> {

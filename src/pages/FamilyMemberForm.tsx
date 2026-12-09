@@ -19,6 +19,7 @@ export function FamilyMemberForm() {
   const [graus, setGraus] = useState<Grau[]>([]);
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
   const [grauId, setGrauId] = useState<number | "">("");
   const [podeGerenciar, setPodeGerenciar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -36,21 +37,34 @@ export function FamilyMemberForm() {
     return acc;
   }, {});
 
+  const temEmail = email.trim().length > 0;
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (grauId === "") return;
+
+    if (temEmail && senha.trim().length < 6) {
+      setErro("Informe uma senha com pelo menos 6 caracteres para o login do membro.");
+      return;
+    }
+
     setErro(null);
     setEnviando(true);
     try {
       await adicionarMembroFamilia({
-        nome,
-        email: email || undefined,
+        nome: nome.trim(),
+        email: temEmail ? email.trim().toLowerCase() : undefined,
+        senha: temEmail ? senha : undefined,
         grauParentescoId: grauId,
         podeGerenciarTarefas: podeGerenciar,
       });
       navigate("/familia");
     } catch (err: any) {
-      setErro(err?.response?.data?.mensagem ?? "Não foi possível adicionar o membro. Tente novamente.");
+      setErro(
+        err?.response?.data?.mensagem ??
+          err?.response?.data?.message ??
+          "Não foi possível adicionar o membro. Tente novamente."
+      );
     } finally {
       setEnviando(false);
     }
@@ -64,13 +78,40 @@ export function FamilyMemberForm() {
         <form onSubmit={handleSubmit}>
           <div className="field">
             <label>Nome completo</label>
-            <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Erick Bento" required />
+            <input
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="Ex: Isaque Bento"
+              required
+            />
           </div>
 
           <div className="field">
-            <label>E-mail (opcional para filhos pequenos)</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label>E-mail (opcional para filhos pequenos sem acesso)</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (!e.target.value.trim()) setSenha("");
+              }}
+              placeholder="Ex: membro@email.com"
+            />
           </div>
+
+          {temEmail && (
+            <div className="field">
+              <label>Senha inicial para login no app</label>
+              <input
+                type="password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                placeholder="Mínimo 6 caracteres"
+                minLength={6}
+                required
+              />
+            </div>
+          )}
 
           <div className="field">
             <label>Grau de parentesco</label>
@@ -96,8 +137,8 @@ export function FamilyMemberForm() {
               value={podeGerenciar ? "admin" : "executa"}
               onChange={(e) => setPodeGerenciar(e.target.value === "admin")}
             >
-              <option value="admin">Pode gerenciar tarefas (administrador)</option>
               <option value="executa">Apenas executa tarefas</option>
+              <option value="admin">Pode gerenciar tarefas (administrador)</option>
             </select>
           </div>
 
